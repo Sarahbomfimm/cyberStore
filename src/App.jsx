@@ -174,12 +174,18 @@ const PaymentModal = ({ isOpen, onClose, total, onConfirmPayment }) => {
   const [method, setMethod] = useState('credit');
   const [pixCode, setPixCode] = useState('');
   const [copied, setCopied] = useState(false);
+  const [cardData, setCardData] = useState({ number: '', name: '', expiry: '', cvv: '' });
+  const [errors, setErrors] = useState({});
 
   useEffect(() => {
-    if (isOpen && method === 'pix') {
+    if (isOpen) {
+      setCardData({ number: '', name: '', expiry: '', cvv: '' });
+      setErrors({});
+      if (method === 'pix') {
       // Simula geração de código PIX
       const randomCode = `00020126330014BR.GOV.BCB.PIX0114+5511999999999520400005303986540${Math.random().toString(36).substring(7)}5802BR5913CYBERSTORE6008SAOPAULO62070503***6304${Math.floor(Math.random()*10000)}`;
       setPixCode(randomCode);
+      }
     }
   }, [isOpen, method]);
 
@@ -187,6 +193,47 @@ const PaymentModal = ({ isOpen, onClose, total, onConfirmPayment }) => {
     navigator.clipboard.writeText(pixCode);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
+  };
+
+  const handleCardChange = (field, value) => {
+    let newVal = value;
+    if (field === 'number') newVal = value.replace(/\D/g, '').slice(0, 16);
+    if (field === 'expiry') {
+      newVal = value.replace(/\D/g, '').slice(0, 4);
+      if (newVal.length >= 2) newVal = newVal.slice(0, 2) + '/' + newVal.slice(2);
+    }
+    if (field === 'cvv') newVal = value.replace(/\D/g, '').slice(0, 3);
+    
+    setCardData(prev => ({ ...prev, [field]: newVal }));
+    if (errors[field]) setErrors(prev => ({ ...prev, [field]: null }));
+  };
+
+  const handleValidateAndPay = () => {
+    if (method === 'pix') return onConfirmPayment();
+
+    const newErrors = {};
+    const num = cardData.number;
+
+    // Validação Luhn e Tamanho
+    if (num.length !== 16) {
+      newErrors.number = 'O número deve ter 16 dígitos.';
+    } else {
+      let sum = 0, shouldDouble = false;
+      for (let i = num.length - 1; i >= 0; i--) {
+        let digit = parseInt(num.charAt(i));
+        if (shouldDouble && (digit *= 2) > 9) digit -= 9;
+        sum += digit;
+        shouldDouble = !shouldDouble;
+      }
+      if (sum % 10 !== 0) newErrors.number = 'Número de cartão inválido.';
+    }
+
+    if (!cardData.name.trim()) newErrors.name = 'Nome obrigatório.';
+    if (cardData.expiry.length < 5) newErrors.expiry = 'Inválido.';
+    if (cardData.cvv.length < 3) newErrors.cvv = 'Inválido.';
+
+    setErrors(newErrors);
+    if (Object.keys(newErrors).length === 0) onConfirmPayment();
   };
 
   if (!isOpen) return null;
@@ -256,22 +303,48 @@ const PaymentModal = ({ isOpen, onClose, total, onConfirmPayment }) => {
               <div className="space-y-4 animate-in fade-in">
                 <div className="relative">
                   <label className="text-xs text-gray-400 ml-1">Número do Cartão</label>
-                  <input type="text" placeholder="0000 0000 0000 0000" className="w-full bg-black/20 border border-white/10 rounded-xl p-4 text-white focus:border-cyber-primary focus:outline-none transition-colors" />
+                  <input 
+                    type="text" 
+                    placeholder="0000 0000 0000 0000" 
+                    value={cardData.number}
+                    onChange={(e) => handleCardChange('number', e.target.value)}
+                    className={`w-full bg-black/20 border ${errors.number ? 'border-red-500' : 'border-white/10'} rounded-xl p-4 text-white focus:border-cyber-primary focus:outline-none transition-colors`} 
+                  />
                   <CreditCard className="absolute right-4 top-8 text-gray-500" size={20} />
+                  {errors.number && <p className="text-red-500 text-xs ml-1 mt-1">{errors.number}</p>}
                 </div>
                 <div className="flex gap-4">
                   <div className="flex-1">
                     <label className="text-xs text-gray-400 ml-1">Validade</label>
-                    <input type="text" placeholder="MM/AA" className="w-full bg-black/20 border border-white/10 rounded-xl p-4 text-white focus:border-cyber-primary focus:outline-none transition-colors" />
+                    <input 
+                      type="text" 
+                      placeholder="MM/AA" 
+                      value={cardData.expiry}
+                      onChange={(e) => handleCardChange('expiry', e.target.value)}
+                      className={`w-full bg-black/20 border ${errors.expiry ? 'border-red-500' : 'border-white/10'} rounded-xl p-4 text-white focus:border-cyber-primary focus:outline-none transition-colors`} 
+                    />
                   </div>
                   <div className="flex-1">
                     <label className="text-xs text-gray-400 ml-1">CVV</label>
-                    <input type="text" placeholder="123" className="w-full bg-black/20 border border-white/10 rounded-xl p-4 text-white focus:border-cyber-primary focus:outline-none transition-colors" />
+                    <input 
+                      type="text" 
+                      placeholder="123" 
+                      value={cardData.cvv}
+                      onChange={(e) => handleCardChange('cvv', e.target.value)}
+                      className={`w-full bg-black/20 border ${errors.cvv ? 'border-red-500' : 'border-white/10'} rounded-xl p-4 text-white focus:border-cyber-primary focus:outline-none transition-colors`} 
+                    />
                   </div>
                 </div>
                 <div>
                   <label className="text-xs text-gray-400 ml-1">Nome no Cartão</label>
-                  <input type="text" placeholder="SEU NOME" className="w-full bg-black/20 border border-white/10 rounded-xl p-4 text-white focus:border-cyber-primary focus:outline-none transition-colors" />
+                  <input 
+                    type="text" 
+                    placeholder="SEU NOME" 
+                    value={cardData.name}
+                    onChange={(e) => setCardData({...cardData, name: e.target.value})}
+                    className={`w-full bg-black/20 border ${errors.name ? 'border-red-500' : 'border-white/10'} rounded-xl p-4 text-white focus:border-cyber-primary focus:outline-none transition-colors`} 
+                  />
+                  {errors.name && <p className="text-red-500 text-xs ml-1 mt-1">{errors.name}</p>}
                 </div>
               </div>
             )}
@@ -283,7 +356,7 @@ const PaymentModal = ({ isOpen, onClose, total, onConfirmPayment }) => {
               <span className="text-3xl font-bold text-white">R$ {total.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
             </div>
             <button 
-              onClick={onConfirmPayment}
+              onClick={handleValidateAndPay}
               className="w-full bg-gradient-to-r from-cyber-primary to-cyber-secondary p-4 rounded-xl font-bold text-white text-lg shadow-lg shadow-cyber-primary/20 hover:shadow-cyber-primary/40 transform hover:-translate-y-1 transition-all"
             >
               Confirmar Pagamento
@@ -359,7 +432,7 @@ const Footer = () => (
           <ul className="space-y-4 text-gray-400">
             <li className="flex items-start gap-3">
               <MapPin className="text-cyber-primary shrink-0" size={20} />
-              <span>Av. Paulista, 1000 - Bela Vista<br/>São Paulo - SP, 01310-100</span>
+              <span>Maceió - Alagoas<br/>Brasil</span>
             </li>
             <li className="flex items-center gap-3">
               <Clock className="text-cyber-primary shrink-0" size={20} />
@@ -372,7 +445,7 @@ const Footer = () => (
         <div>
           <h3 className="text-white font-bold text-lg mb-6 font-display">Fale Conosco</h3>
           <a 
-            href="https://wa.me/" 
+            href="https://wa.me/5582999999999" 
             target="_blank" 
             rel="noopener noreferrer"
             className="flex items-center justify-center gap-2 w-full bg-green-600 hover:bg-green-500 text-white py-3 rounded-xl font-bold transition-all mb-6 group"
@@ -381,7 +454,7 @@ const Footer = () => (
             WhatsApp Atendimento
           </a>
           <div className="flex gap-4 justify-center md:justify-start">
-            <a href="#" className="p-2 bg-white/5 rounded-lg hover:bg-cyber-primary hover:text-black transition-colors"><Instagram size={20} /></a>
+            <a href="https://www.instagram.com/yourpage.tech?igsh=MXc4amE2Nzk5Mmltcg%3D%3D&utm_source=qr" target="_blank" rel="noopener noreferrer" className="p-2 bg-white/5 rounded-lg hover:bg-cyber-primary hover:text-black transition-colors"><Instagram size={20} /></a>
             <a href="#" className="p-2 bg-white/5 rounded-lg hover:bg-cyber-primary hover:text-black transition-colors"><Facebook size={20} /></a>
             <a href="#" className="p-2 bg-white/5 rounded-lg hover:bg-cyber-primary hover:text-black transition-colors"><Twitter size={20} /></a>
           </div>

@@ -1,24 +1,45 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence, useMotionValue, useSpring } from 'framer-motion';
-import { ShoppingCart, CreditCard, QrCode, Smartphone, Laptop, Headphones, Watch, X, Check, CheckCircle, Copy, Menu, Star, MapPin, Clock, MessageCircle, Facebook, Instagram, Twitter, Search, ChevronDown, Tablet } from 'lucide-react';
+import { ShoppingCart, CreditCard, Smartphone, Laptop, Headphones, Watch, X, Check, CheckCircle, Copy, Menu, Star, MapPin, Clock, MessageCircle, Facebook, Instagram, Twitter, Search, ChevronDown, Tablet, Heart, Filter, Info, Trash2, ArrowLeft } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
 // --- MOCK DATA ---
 const PRODUCTS = [
-  { id: 1, name: 'CyberPhone X1', price: 4999.90, category: 'Smartphone', image: 'https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=600&q=80', description: 'Processador Quântico, Câmera 200MP' },
-  { id: 2, name: 'UltraBook Pro', price: 8500.00, category: 'Laptop', image: 'https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&fit=crop&w=600&q=80', description: 'Tela OLED 4K, 64GB RAM' },
-  { id: 3, name: 'BassMaster 3000', price: 899.90, category: 'Audio', image: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=600&q=80', description: 'Cancelamento de Ruído Ativo' },
-  { id: 4, name: 'SmartVision Watch', price: 1200.00, category: 'Wearable', image: 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=600&q=80', description: 'Monitoramento de Saúde 24/7' },
-  { id: 5, name: 'VR Headset Neo', price: 3499.00, category: 'Gaming', image: 'https://images.unsplash.com/photo-1593508512255-86ab42a8e620?auto=format&fit=crop&w=600&q=80', description: 'Imersão Total 8K' },
-  { id: 6, name: 'Drone SkyEye', price: 2899.50, category: 'Drone', image: 'https://images.unsplash.com/photo-1473968512647-3e447244af8f?auto=format&fit=crop&w=600&q=80', description: 'Autonomia de 1 hora, 4K' },
-  { id: 7, name: 'TabUltra S', price: 3200.00, category: 'Tablet', image: 'https://images.unsplash.com/photo-1544244015-0df4b3ffc6b0?auto=format&fit=crop&w=600&q=80', description: 'Tela Liquid Retina, Caneta Touch' },
+  { id: 1, name: 'CyberPhone X1', price: 4999.90, originalPrice: 6200.00, category: 'Smartphone', image: 'https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=600&q=80', description: 'Processador Quântico, Câmera 200MP' },
+  { id: 2, name: 'UltraBook Pro', price: 8500.00, originalPrice: 9999.00, category: 'Laptop', image: 'https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&fit=crop&w=600&q=80', description: 'Tela OLED 4K, 64GB RAM' },
+  { id: 3, name: 'BassMaster 3000', price: 899.90, originalPrice: 1200.00, category: 'Audio', image: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=600&q=80', description: 'Cancelamento de Ruído Ativo' },
+  { id: 4, name: 'SmartVision Watch', price: 1200.00, originalPrice: 1599.00, category: 'Wearable', image: 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=600&q=80', description: 'Monitoramento de Saúde 24/7' },
+  { id: 5, name: 'VR Headset Neo', price: 3499.00, originalPrice: 4100.00, category: 'Gaming', image: 'https://images.unsplash.com/photo-1593508512255-86ab42a8e620?auto=format&fit=crop&w=600&q=80', description: 'Imersão Total 8K' },
+  { id: 6, name: 'Drone SkyEye', price: 2899.50, originalPrice: 3500.00, category: 'Drone', image: 'https://images.unsplash.com/photo-1473968512647-3e447244af8f?auto=format&fit=crop&w=600&q=80', description: 'Autonomia de 1 hora, 4K' },
+  { id: 7, name: 'TabUltra S', price: 3200.00, originalPrice: 3899.00, category: 'Tablet', image: 'https://images.unsplash.com/photo-1544244015-0df4b3ffc6b0?auto=format&fit=crop&w=600&q=80', description: 'Tela Liquid Retina, Caneta Touch' },
 ];
+
+// Simulando mais imagens para a galeria
+const PRODUCTS_WITH_GALLERY = PRODUCTS.map(p => ({
+  ...p,
+  images: [p.image, p.image, p.image] // Repetindo para simular galeria
+}));
 
 const CATEGORIES = [...new Set(PRODUCTS.map(p => p.category))];
 
 // --- COMPONENTS ---
 
-const Navbar = ({ cartCount, onOpenCart, onSearchToggle, isSearchOpen, onCategorySelect, onShowAll }) => {
+const Toast = ({ message, type, onClose }) => (
+  <motion.div
+    initial={{ opacity: 0, x: 20 }}
+    animate={{ opacity: 1, x: 0 }}
+    exit={{ opacity: 0, x: 20 }}
+    className={`flex items-center gap-3 px-4 py-3 rounded-lg shadow-lg border border-white/10 backdrop-blur-md ${
+      type === 'success' ? 'bg-green-500/20 text-green-200' : 'bg-blue-500/20 text-blue-200'
+    }`}
+  >
+    {type === 'success' ? <CheckCircle size={18} /> : <Info size={18} />}
+    <span className="text-sm font-medium">{message}</span>
+    <button onClick={onClose} className="hover:text-white transition-colors"><X size={14} /></button>
+  </motion.div>
+);
+
+const Navbar = ({ cartCount, onOpenCart, onSearchToggle, isSearchOpen, onCategorySelect, onShowAll, wishlistCount, onOpenWishlist }) => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isProductDropdownOpen, setIsProductDropdownOpen] = useState(false);
 
@@ -82,6 +103,18 @@ const Navbar = ({ cartCount, onOpenCart, onSearchToggle, isSearchOpen, onCategor
             </button>
 
             <button 
+              onClick={onOpenWishlist}
+              className="relative p-2 text-gray-300 hover:text-red-500 transition-colors group"
+            >
+              <Heart size={24} />
+              {wishlistCount > 0 && (
+                <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold w-5 h-5 rounded-full flex items-center justify-center shadow-lg shadow-red-500/40">
+                  {wishlistCount}
+                </span>
+              )}
+            </button>
+
+            <button 
               onClick={onOpenCart}
               className="relative p-2 text-gray-300 hover:text-white transition-colors group"
             >
@@ -137,38 +170,129 @@ const Navbar = ({ cartCount, onOpenCart, onSearchToggle, isSearchOpen, onCategor
   );
 };
 
-const ProductCard = ({ product, onAddToCart }) => (
+const ProductCard = ({ product, onAddToCart, onBuyNow, onToggleWishlist, isWishlisted, onOpenDetails }) => (
   <motion.div 
     initial={{ opacity: 0, y: 20 }}
     whileInView={{ opacity: 1, y: 0 }}
     viewport={{ once: true }}
-    className="group relative bg-cyber-light rounded-2xl overflow-hidden border border-white/5 hover:border-cyber-primary/50 transition-all duration-300 shadow-2xl hover:shadow-cyber-primary/20"
+    className="group relative bg-cyber-light rounded-2xl overflow-hidden border border-white/5 hover:border-cyber-primary/50 transition-all duration-300 shadow-2xl hover:shadow-cyber-primary/20 flex flex-col"
   >
-    <div className="aspect-w-1 aspect-h-1 w-full overflow-hidden bg-gray-800 xl:aspect-w-7 xl:aspect-h-8">
+    <div className="aspect-w-1 aspect-h-1 w-full overflow-hidden bg-gray-800 xl:aspect-w-7 xl:aspect-h-8 relative cursor-pointer" onClick={() => onOpenDetails(product)}>
       <img
         src={product.image}
         alt={product.name}
         className="h-64 w-full object-cover object-center group-hover:scale-110 transition-transform duration-500"
       />
       <div className="absolute inset-0 bg-gradient-to-t from-cyber-dark to-transparent opacity-60"></div>
+      
+      <button 
+        onClick={(e) => { e.stopPropagation(); onToggleWishlist(product); }}
+        className="absolute top-3 right-3 p-2 bg-black/40 rounded-full hover:bg-white/10 transition-colors backdrop-blur-sm"
+      >
+        <Heart size={20} className={isWishlisted ? "fill-red-500 text-red-500" : "text-white"} />
+      </button>
     </div>
-    <div className="p-6 relative">
+    <div className="p-6 relative flex flex-col flex-1">
       <span className="text-cyber-primary text-xs font-bold uppercase tracking-wider mb-2 block">{product.category}</span>
-      <h3 className="text-xl font-bold text-white mb-1 font-display">{product.name}</h3>
+      <h3 className="text-xl font-bold text-white mb-1 font-display cursor-pointer hover:text-cyber-primary transition-colors" onClick={() => onOpenDetails(product)}>{product.name}</h3>
       <p className="text-gray-400 text-sm mb-4">{product.description}</p>
-      <div className="flex items-center justify-between">
-        <span className="text-2xl font-bold text-white">R$ {product.price.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
-        <button
-          onClick={() => onAddToCart(product)}
-          className="bg-white/10 hover:bg-cyber-primary hover:text-black text-white p-3 rounded-xl transition-all duration-300 flex items-center gap-2 backdrop-blur-sm"
-        >
-          <ShoppingCart size={18} />
-          <span className="font-semibold">Add</span>
-        </button>
+      
+      <div className="mt-auto pt-4 border-t border-white/5">
+        <div className="flex flex-col mb-4">
+            <span className="text-gray-500 text-sm line-through">R$ {product.originalPrice.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
+            <span className="text-3xl font-bold text-cyber-primary">R$ {product.price.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
+            <span className="text-xs text-green-400 font-medium mt-1">10% OFF no PIX</span>
+        </div>
+        
+        <div className="flex gap-3">
+          <button
+            onClick={(e) => { e.stopPropagation(); onAddToCart(product); }}
+            className="flex-1 bg-white/5 hover:bg-white/20 text-white py-3 rounded-xl transition-all duration-300 flex items-center justify-center gap-2 border border-white/10 group"
+          >
+            <ShoppingCart size={18} className="group-hover:scale-110 transition-transform"/>
+            <span className="font-semibold text-sm">Add</span>
+          </button>
+          
+          <button
+            onClick={(e) => { e.stopPropagation(); onBuyNow(product); }}
+            className="flex-1 bg-gradient-to-r from-cyber-primary to-cyber-secondary text-black py-3 rounded-xl hover:shadow-lg hover:shadow-cyber-primary/40 transition-all duration-300 flex items-center justify-center gap-2 font-bold transform hover:-translate-y-1"
+          >
+            <CreditCard size={18} />
+            <span className="text-sm">Comprar</span>
+          </button>
+        </div>
       </div>
     </div>
   </motion.div>
 );
+
+const ProductDetailsModal = ({ product, isOpen, onClose, onAddToCart }) => {
+  const [activeImage, setActiveImage] = useState(0);
+
+  if (!isOpen || !product) return null;
+
+  return (
+    <div className="fixed inset-0 z-[60] flex items-center justify-center px-4">
+      <div className="absolute inset-0 bg-black/80 backdrop-blur-sm" onClick={onClose}></div>
+      <motion.div 
+        initial={{ opacity: 0, scale: 0.95 }}
+        animate={{ opacity: 1, scale: 1 }}
+        exit={{ opacity: 0, scale: 0.95 }}
+        className="bg-cyber-light w-full max-w-4xl rounded-3xl border border-white/10 shadow-2xl relative overflow-hidden z-10 flex flex-col md:flex-row max-h-[90vh]"
+      >
+        <button onClick={onClose} className="absolute top-4 right-4 text-gray-400 hover:text-white z-20 bg-black/20 p-2 rounded-full"><X /></button>
+        
+        {/* Gallery Section */}
+        <div className="w-full md:w-1/2 bg-black/30 p-6 flex flex-col">
+          <div className="flex-1 rounded-2xl overflow-hidden mb-4 relative aspect-square">
+            <img src={product.images[activeImage]} alt={product.name} className="w-full h-full object-cover" />
+          </div>
+          <div className="flex gap-2 overflow-x-auto pb-2">
+            {product.images.map((img, idx) => (
+              <button 
+                key={idx} 
+                onClick={() => setActiveImage(idx)}
+                className={`w-20 h-20 rounded-lg overflow-hidden border-2 flex-shrink-0 ${activeImage === idx ? 'border-cyber-primary' : 'border-transparent opacity-70 hover:opacity-100'}`}
+              >
+                <img src={img} alt={`View ${idx}`} className="w-full h-full object-cover" />
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Info Section */}
+        <div className="w-full md:w-1/2 p-8 flex flex-col overflow-y-auto">
+          <button onClick={onClose} className="flex items-center gap-2 text-gray-400 hover:text-white mb-6 transition-colors self-start group">
+            <ArrowLeft size={20} className="group-hover:-translate-x-1 transition-transform" /> 
+            <span className="font-medium">Voltar</span>
+          </button>
+          <span className="text-cyber-primary text-sm font-bold uppercase tracking-wider mb-2">{product.category}</span>
+          <h2 className="text-3xl font-display font-bold text-white mb-4">{product.name}</h2>
+          
+          <p className="text-gray-300 leading-relaxed mb-6">
+            {product.description}. Desenvolvido com materiais de última geração para proporcionar durabilidade e desempenho extremo. Ideal para usuários exigentes que buscam o que há de melhor no mercado tecnológico.
+          </p>
+
+          <div className="mt-auto pt-6 border-t border-white/10">
+            <div className="flex justify-between items-end mb-6">
+              <div>
+                <p className="text-gray-400 text-sm mb-1">Preço à vista</p>
+                <span className="text-4xl font-bold text-white">R$ {product.price.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
+              </div>
+            </div>
+            <button 
+              onClick={() => { onAddToCart(product); onClose(); }}
+              className="w-full bg-cyber-primary text-black py-4 rounded-xl font-bold text-lg hover:bg-white transition-colors shadow-lg shadow-cyber-primary/20 flex items-center justify-center gap-2"
+            >
+              <ShoppingCart size={20} />
+              Adicionar ao Carrinho
+            </button>
+          </div>
+        </div>
+      </motion.div>
+    </div>
+  );
+};
 
 const PaymentModal = ({ isOpen, onClose, total, onConfirmPayment }) => {
   const [method, setMethod] = useState('credit');
@@ -474,18 +598,48 @@ const Footer = () => (
 
 function App() {
   const [cart, setCart] = useState([]);
+  const [wishlist, setWishlist] = useState([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
+  const [isWishlistOpen, setIsWishlistOpen] = useState(false);
   const [isPaymentOpen, setIsPaymentOpen] = useState(false);
   const [isSuccessOpen, setIsSuccessOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
+  const [toasts, setToasts] = useState([]);
+  const [sortOption, setSortOption] = useState('relevance');
+  const [selectedProduct, setSelectedProduct] = useState(null);
   
   // Hero Mouse Effect
   const heroMouseX = useMotionValue(0);
   const heroMouseY = useMotionValue(0);
   const heroSpringX = useSpring(heroMouseX, { stiffness: 200, damping: 20 });
   const heroSpringY = useSpring(heroMouseY, { stiffness: 200, damping: 20 });
+
+  // Persistence Effects
+  useEffect(() => {
+    const savedCart = localStorage.getItem('cyberCart');
+    const savedWishlist = localStorage.getItem('cyberWishlist');
+    if (savedCart) setCart(JSON.parse(savedCart));
+    if (savedWishlist) setWishlist(JSON.parse(savedWishlist));
+  }, []);
+
+  useEffect(() => {
+    localStorage.setItem('cyberCart', JSON.stringify(cart));
+  }, [cart]);
+
+  useEffect(() => {
+    localStorage.setItem('cyberWishlist', JSON.stringify(wishlist));
+  }, [wishlist]);
+
+  // Toast System
+  const addToast = (message, type = 'success') => {
+    const id = Date.now();
+    setToasts(prev => [...prev, { id, message, type }]);
+    setTimeout(() => {
+      setToasts(prev => prev.filter(t => t.id !== id));
+    }, 3000);
+  };
 
   const handleHeroMouseMove = (e) => {
     const { currentTarget, clientX, clientY } = e;
@@ -507,11 +661,26 @@ function App() {
     document.getElementById('products').scrollIntoView({ behavior: 'smooth' });
   };
 
-  const filteredProducts = PRODUCTS.filter(product => {
+  const toggleWishlist = (product) => {
+    if (wishlist.find(p => p.id === product.id)) {
+      setWishlist(prev => prev.filter(p => p.id !== product.id));
+      addToast('Removido dos favoritos', 'info');
+    } else {
+      setWishlist(prev => [...prev, product]);
+      addToast('Adicionado aos favoritos!', 'success');
+    }
+  };
+
+  const filteredProducts = PRODUCTS_WITH_GALLERY.filter(product => {
     const matchesCategory = selectedCategory === 'All' || product.category === selectedCategory;
     const matchesSearch = product.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
                           product.description.toLowerCase().includes(searchQuery.toLowerCase());
     return matchesCategory && matchesSearch;
+  }).sort((a, b) => {
+    if (sortOption === 'price-asc') return a.price - b.price;
+    if (sortOption === 'price-desc') return b.price - a.price;
+    if (sortOption === 'name') return a.name.localeCompare(b.name);
+    return 0; // relevance (original order)
   });
 
   const addToCart = (product) => {
@@ -522,6 +691,12 @@ function App() {
       }
       return [...prev, { ...product, quantity: 1 }];
     });
+    addToast(`Adicionado ao carrinho: ${product.name}`);
+  };
+
+  const handleBuyNow = (product) => {
+    addToCart(product);
+    setIsCartOpen(true);
   };
 
   const removeFromCart = (id) => {
@@ -555,7 +730,20 @@ function App() {
         isSearchOpen={isSearchOpen}
         onCategorySelect={handleCategorySelect}
         onShowAll={handleShowAll}
+        wishlistCount={wishlist.length}
+        onOpenWishlist={() => setIsWishlistOpen(true)}
       />
+
+      {/* Toasts Container */}
+      <div className="fixed bottom-4 right-4 z-[100] flex flex-col gap-2 pointer-events-none">
+        <AnimatePresence>
+          {toasts.map(toast => (
+            <div key={toast.id} className="pointer-events-auto">
+              <Toast {...toast} onClose={() => setToasts(p => p.filter(t => t.id !== toast.id))} />
+            </div>
+          ))}
+        </AnimatePresence>
+      </div>
 
       {/* Search Bar Overlay */}
       <AnimatePresence>
@@ -633,20 +821,59 @@ function App() {
 
       {/* Products Grid */}
       <section id="products" className="max-w-7xl mx-auto px-4 py-20">
-        <div className="flex items-center justify-between mb-12">
-          <div className="flex flex-col gap-1">
-            <h2 className="text-3xl font-display font-bold text-white">
-              {selectedCategory === 'All' ? 'Destaques' : selectedCategory}
-            </h2>
+        <div className="flex flex-col md:flex-row items-center justify-between mb-12 gap-6">
+          <div className="flex flex-col gap-1 w-full md:w-auto">
+            <div className="flex items-center gap-4">
+              <h2 className="text-3xl font-display font-bold text-white">
+                {selectedCategory === 'All' ? 'Destaques' : selectedCategory}
+              </h2>
+              {(searchQuery || selectedCategory !== 'All') && (
+                <button 
+                  onClick={handleShowAll}
+                  className="group flex items-center gap-1 text-sm text-gray-400 hover:text-cyber-primary transition-colors px-3 py-1 rounded-full hover:bg-white/5 border border-transparent hover:border-cyber-primary/30"
+                >
+                  <ArrowLeft size={16} className="group-hover:-translate-x-1 transition-transform" />
+                  <span>Voltar ao início</span>
+                </button>
+              )}
+            </div>
             {searchQuery && <p className="text-cyber-primary text-sm">Buscando por: "{searchQuery}"</p>}
           </div>
-          <div className="h-px flex-1 bg-gradient-to-r from-cyber-primary/50 to-transparent ml-8"></div>
+          
+          <div className="flex items-center gap-4 w-full md:w-auto justify-between">
+            <div className="h-px flex-1 bg-gradient-to-r from-cyber-primary/50 to-transparent md:w-64 md:flex-none"></div>
+            
+            {/* Sort Dropdown */}
+            <div className="relative group shrink-0">
+              <button className="flex items-center gap-2 bg-black/30 border border-white/10 px-4 py-2 rounded-lg text-sm hover:border-cyber-primary transition-colors">
+                <Filter size={16} />
+                <span className="hidden sm:inline">Ordenar</span>
+                <ChevronDown size={14} />
+              </button>
+              <div className="absolute right-0 top-full pt-2 w-48 hidden group-hover:block z-20">
+                <div className="bg-cyber-light border border-white/10 rounded-xl shadow-xl overflow-hidden animate-in fade-in slide-in-from-top-2">
+                  <button onClick={() => setSortOption('relevance')} className={`block w-full text-left px-4 py-3 text-sm hover:bg-white/5 ${sortOption === 'relevance' ? 'text-cyber-primary' : 'text-gray-300'}`}>Relevância</button>
+                  <button onClick={() => setSortOption('price-asc')} className={`block w-full text-left px-4 py-3 text-sm hover:bg-white/5 ${sortOption === 'price-asc' ? 'text-cyber-primary' : 'text-gray-300'}`}>Menor Preço</button>
+                  <button onClick={() => setSortOption('price-desc')} className={`block w-full text-left px-4 py-3 text-sm hover:bg-white/5 ${sortOption === 'price-desc' ? 'text-cyber-primary' : 'text-gray-300'}`}>Maior Preço</button>
+                  <button onClick={() => setSortOption('name')} className={`block w-full text-left px-4 py-3 text-sm hover:bg-white/5 ${sortOption === 'name' ? 'text-cyber-primary' : 'text-gray-300'}`}>Nome (A-Z)</button>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
         
         {filteredProducts.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
             {filteredProducts.map(product => (
-              <ProductCard key={product.id} product={product} onAddToCart={addToCart} />
+              <ProductCard 
+                key={product.id} 
+                product={product} 
+                onAddToCart={addToCart} 
+                onBuyNow={handleBuyNow}
+                onToggleWishlist={toggleWishlist}
+                isWishlisted={wishlist.some(p => p.id === product.id)}
+                onOpenDetails={setSelectedProduct}
+              />
             ))}
           </div>
         ) : (
@@ -722,6 +949,70 @@ function App() {
           </>
         )}
       </AnimatePresence>
+
+      {/* Wishlist Sidebar */}
+      <AnimatePresence>
+        {isWishlistOpen && (
+          <>
+            <motion.div 
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setIsWishlistOpen(false)}
+              className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50"
+            />
+            <motion.div 
+              initial={{ x: '100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '100%' }}
+              transition={{ type: 'spring', damping: 25, stiffness: 200 }}
+              className="fixed right-0 top-0 h-full w-full max-w-md bg-cyber-light border-l border-white/10 z-50 flex flex-col shadow-2xl"
+            >
+              <div className="p-6 border-b border-white/10 flex justify-between items-center">
+                <h2 className="text-xl font-display font-bold text-white">Favoritos</h2>
+                <button onClick={() => setIsWishlistOpen(false)} className="p-2 hover:bg-white/10 rounded-lg transition-colors">
+                  <X />
+                </button>
+              </div>
+
+              <div className="flex-1 overflow-y-auto p-6 space-y-6">
+                {wishlist.length === 0 ? (
+                  <div className="text-center text-gray-500 mt-20">
+                    <Heart size={48} className="mx-auto mb-4 opacity-50" />
+                    <p>Sua lista de desejos está vazia.</p>
+                  </div>
+                ) : (
+                  wishlist.map(item => (
+                    <div key={item.id} className="flex gap-4 bg-black/20 p-4 rounded-xl border border-white/5">
+                      <img src={item.image} alt={item.name} className="w-20 h-20 object-cover rounded-lg" />
+                      <div className="flex-1">
+                        <h3 className="font-bold text-white">{item.name}</h3>
+                        <p className="text-cyber-primary font-bold mt-1">R$ {item.price.toLocaleString('pt-BR')}</p>
+                        <button 
+                          onClick={() => { addToCart(item); setIsWishlistOpen(false); }}
+                          className="mt-2 text-xs bg-white/10 hover:bg-cyber-primary hover:text-black px-3 py-1 rounded-lg transition-colors"
+                        >
+                          Mover p/ Carrinho
+                        </button>
+                      </div>
+                      <button onClick={() => toggleWishlist(item)} className="text-gray-500 hover:text-red-500 self-start">
+                        <Trash2 size={18} />
+                      </button>
+                    </div>
+                  ))
+                )}
+              </div>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
+
+      <ProductDetailsModal 
+        product={selectedProduct} 
+        isOpen={!!selectedProduct} 
+        onClose={() => setSelectedProduct(null)} 
+        onAddToCart={addToCart}
+      />
 
       <PaymentModal 
         isOpen={isPaymentOpen} 
